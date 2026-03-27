@@ -1,0 +1,64 @@
+- var activePage = 'home'
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    link(rel="stylesheet", href="/style.css")
+    title Movie Weekend Planner
+
+  body#vanta-bg
+
+    include partials/header
+
+    main
+      .home-banner
+        .banner-text
+          h2 Welcome to Movie Weekend Planner
+          p Your one-stop destination for planning the perfect movie night. Browse movies from top streaming services, build your order, and enjoy the show!
+          a.cta-btn(href="/order") Start Ordering →
+        .banner-image
+          .movie-icon 🎥
+
+      .home-features
+        .feature-card
+          .feature-icon 🎞️
+          h3 Multiple Services
+          p Browse movies from Stream It, Movie Verse, and Cinema Time all in one place.
+        .feature-card
+          .feature-icon 🎭
+          h3 Browse by Genre
+          p Filter movies by Romance, Drama, Comedy, Action, and SciFi genres.
+        .feature-card
+          .feature-icon 🛒
+          h3 Easy Ordering
+          p Add movies to your cart, review your order summary, and place your order in seconds.
+        .feature-card
+          .feature-icon 📊
+          h3 Sales Statistics
+          p View detailed statistics on orders and revenue for each streaming service.
+
+    script(src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js")
+    script(src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.birds.min.js")
+    script.
+      VANTA.BIRDS({
+        el: "#vanta-bg",
+        mouseControls: true,
+        touchControls: true,
+        gyroControls: false,
+        minHeight: 200.0,
+        minWidth: 200.0,
+        scale: 1.0,
+        scaleMobile: 1.0,
+        backgroundColor: 0x1a1a2e,
+        color1: 0xff6b9d,
+        color2: 0xc44569,
+        colorMode: "lerp",
+        birdSize: 1.2,
+        wingSpan: 25.0,
+        speedLimit: 5.0,
+        separation: 50.0,
+        alignment: 50.0,
+        cohesion: 50.0,
+        quantity: 3.0,
+      });

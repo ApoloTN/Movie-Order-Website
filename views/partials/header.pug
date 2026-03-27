@@ -1,0 +1,15 @@
+//- Shared header partial — include on every page
+//- Usage: include ../partials/header
+//- Requires `activePage` variable to be set before including:
+//-   - 'home', 'order', 'stats', 'admin'
+
+header
+  .header-inner
+    .header-logo
+      img.logo-img(src="/images/logo.png", alt="Logo")
+      h1 🎬 Movie Weekend Planner
+    nav
+      a(href="/", class=activePage === 'home' ? 'nav-active' : '') Home
+      a(href="/order", class=activePage === 'order' ? 'nav-active' : '') Order Form
+      a(href="/stats", class=activePage === 'stats' ? 'nav-active' : '') Statistics
+      a(href="/services", class=activePage === 'admin' ? 'nav-active' : '') Admin
