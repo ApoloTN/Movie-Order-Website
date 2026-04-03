@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ====================================================
   Movie Weekend Planner 
 ====================================================
@@ -182,4 +181,3 @@ AI tools (ChatGPT) were used for:
 -CSS (Color, Margin, and animation) Suggestions
 -Formatting README Contents for easy readability
 - Debugging Pug template syntax and partial includes
->>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
