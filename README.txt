@@ -1,10 +1,3 @@
-Movie Weekend Planner - COMP2406 Assignment 3
-
-STUDENT ID: 101346405
-COURSE: COMP2406
-ASSIGNMENT: Assignment 3 - Express + Pug
-
----
 
 HOW TO RUN
 
