@@ -1,0 +1,78 @@
+- var activePage = 'services'
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    link(rel="stylesheet", href="/style.css")
+    title Admin - Movie Weekend Planner
+
+  body#vanta-bg
+
+    include partials/header
+
+    main
+      h2.stats-title Admin — Streaming Services
+      p.stats-subtitle Add, remove, or edit streaming services stored on the server.
+
+      //- Add Service
+      .service-selector
+        input#new-service-name(type="text", placeholder="New service name")
+        button#add-service-btn Add Service
+
+      //- Services List
+      #services-list
+        if services.length === 0
+          p.loading No streaming services found.
+        else
+          each service in services
+            .stats-card(style="display:flex; align-items:center; justify-content:space-between;")
+              a(href=`/services/${service.id}`) #{service.name}
+              img.remove-icon(src="/images/remove.svg", alt="Remove", data-id=service.id, style="cursor:pointer; width:24px;")
+
+    script(src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js")
+    script(src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.birds.min.js")
+    script.
+      VANTA.BIRDS({
+        el: "#vanta-bg",
+        mouseControls: true, touchControls: true, gyroControls: false,
+        minHeight: 200.0, minWidth: 200.0, scale: 1.0, scaleMobile: 1.0,
+        backgroundColor: 0x1a1a2e, color1: 0xff6b9d, color2: 0xc44569,
+        colorMode: "lerp", birdSize: 1.2, wingSpan: 25.0, speedLimit: 5.0,
+        separation: 50.0, alignment: 50.0, cohesion: 50.0, quantity: 3.0,
+      });
+
+      // Add Service
+      document.getElementById('add-service-btn').addEventListener('click', () => {
+        const name = document.getElementById('new-service-name').value.trim();
+        if (!name) {
+          alert('Service name must not be blank.');
+          return;
+        }
+        fetch('/services', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        })
+        .then(res => res.json())
+        .then(data => {
+          alert(data.message || 'Service added successfully.');
+          location.reload();
+        })
+        .catch(() => alert('Failed to add service.'));
+      });
+
+      // Remove Service
+      document.querySelectorAll('.remove-icon').forEach(img => {
+        img.addEventListener('click', () => {
+          const id = img.dataset.id;
+          if (!confirm('Are you sure you want to delete this service?')) return;
+          fetch(`/services/${id}`, { method: 'DELETE' })
+          .then(res => res.json())
+          .then(data => {
+            alert(data.message || 'Service deleted.');
+            location.reload();
+          })
+          .catch(() => alert('Failed to delete service.'));
+        });
+      });

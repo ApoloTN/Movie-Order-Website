@@ -1,0 +1,113 @@
+- var activePage = 'profile'
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    link(rel="stylesheet", href="/style.css")
+    title Profile - Movie Weekend Planner
+
+  body#vanta-bg
+
+    include partials/header
+
+    main
+      h2.stats-title User Profile
+      p.stats-subtitle View and update your account settings
+
+      //- Profile Edit Form
+      .stats-card#profile-card
+        h3(style="color:#667eea; margin-bottom:15px;") Account Details
+
+        .form-group
+          label Username
+          input#profile-username(type="text", value=profileUser.username)
+
+        .form-group(style="margin-top:10px;")
+          label Password
+          input#profile-password(type="password", placeholder="Enter new password")
+
+        .form-group(style="margin-top:10px;")
+          label Confirm Password
+          input#profile-confirm(type="password", placeholder="Confirm new password")
+
+        .form-group.checkbox-group(style="margin-top:10px;")
+          input#profile-privacy(type="checkbox", checked=profileUser.privacy)
+          label(for="profile-privacy") Private profile
+
+        button#save-profile-btn.submit-btn(style="margin-top:15px;") Save Changes
+
+      //- Order History
+      .stats-card(style="margin-top:25px;")
+        h3(style="color:#667eea; margin-bottom:15px;") Order History
+        if orders.length === 0
+          p.loading No orders placed yet.
+        else
+          each order in orders
+            .order-history-item
+              p
+                strong Order ID:
+                |  #{order._id}
+              if order.fees
+                p
+                  strong Fees:
+                  each fee, svcName in order.fees
+                    |  #{svcName}: $#{fee.toFixed(2)}
+              p
+                strong Subtotal:
+                |  $#{order.subtotal.toFixed(2)}
+              p
+                strong Tax:
+                |  $#{order.tax.toFixed(2)}
+              p
+                strong Total:
+                |  $#{order.total.toFixed(2)}
+              if order.movies
+                each movieList, svcName in order.movies
+                  p
+                    strong #{svcName}:
+                  ul
+                    each m in movieList
+                      li ID: #{m.id} — #{m.title} (#{m.year})
+
+    script(src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js")
+    script(src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.birds.min.js")
+    script.
+      const profileUserId = '!{profileUser._id}';
+
+      VANTA.BIRDS({
+        el: "#vanta-bg",
+        mouseControls: true, touchControls: true, gyroControls: false,
+        minHeight: 200.0, minWidth: 200.0, scale: 1.0, scaleMobile: 1.0,
+        backgroundColor: 0x1a1a2e, color1: 0xff6b9d, color2: 0xc44569,
+        colorMode: "lerp", birdSize: 1.2, wingSpan: 25.0, speedLimit: 5.0,
+        separation: 50.0, alignment: 50.0, cohesion: 50.0, quantity: 3.0,
+      });
+
+      document.getElementById('save-profile-btn').addEventListener('click', () => {
+        const username = document.getElementById('profile-username').value.trim();
+        const password = document.getElementById('profile-password').value;
+        const confirm  = document.getElementById('profile-confirm').value;
+        const privacy  = document.getElementById('profile-privacy').checked;
+
+        if (!username || !password || !confirm) {
+          alert('All fields must be filled in.');
+          return;
+        }
+        if (password !== confirm) {
+          alert('Passwords do not match.');
+          return;
+        }
+
+        fetch(`/users/${profileUserId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, privacy })
+        })
+        .then(res => res.json())
+        .then(data => {
+          alert(data.message || 'Profile updated.');
+          location.reload();
+        })
+        .catch(() => alert('Failed to update profile.'));
+      });

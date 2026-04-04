@@ -1,0 +1,45 @@
+- var activePage = 'login'
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    link(rel="stylesheet", href="/style.css")
+    title Login - Movie Weekend Planner
+
+  body#vanta-bg
+
+    include partials/header
+
+    main
+      .auth-container
+        h2.stats-title Sign In
+        p.stats-subtitle Enter your credentials to access Movie Weekend Planner
+
+        if error
+          p.auth-error #{error}
+
+        form.auth-form(action="/login", method="POST")
+          .form-group
+            label(for="username") Username
+            input#username(type="text", name="username", placeholder="Enter your username", required)
+          .form-group
+            label(for="password") Password
+            input#password(type="password", name="password", placeholder="Enter your password", required)
+          button.submit-btn(type="submit") Sign In
+
+        p.auth-switch
+          | Don't have an account?&nbsp;
+          a(href="/register") Create one here
+
+    script(src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js")
+    script(src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.birds.min.js")
+    script.
+      VANTA.BIRDS({
+        el: "#vanta-bg",
+        mouseControls: true, touchControls: true, gyroControls: false,
+        minHeight: 200.0, minWidth: 200.0, scale: 1.0, scaleMobile: 1.0,
+        backgroundColor: 0x1a1a2e, color1: 0xff6b9d, color2: 0xc44569,
+        colorMode: "lerp", birdSize: 1.2, wingSpan: 25.0, speedLimit: 5.0,
+        separation: 50.0, alignment: 50.0, cohesion: 50.0, quantity: 3.0,
+      });
