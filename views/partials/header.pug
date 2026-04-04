@@ -1,6 +1,11 @@
 //- Shared header partial — include on every page
 //- Usage: include ../partials/header
+<<<<<<< HEAD
 //- Requires `activePage` variable and `user` object to be set before including
+=======
+//- Requires `activePage` variable to be set before including:
+//-   - 'home', 'order', 'stats', 'admin'
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
 
 header
   .header-inner
@@ -9,6 +14,7 @@ header
       h1 🎬 Movie Weekend Planner
     nav
       a(href="/", class=activePage === 'home' ? 'nav-active' : '') Home
+<<<<<<< HEAD
       if user
         a(href="/order", class=activePage === 'order' ? 'nav-active' : '') Order Form
         a(href="/stats", class=activePage === 'stats' ? 'nav-active' : '') Statistics
@@ -19,3 +25,8 @@ header
         a(href="/logout") Logout
       else
         a(href="/login", class=activePage === 'login' ? 'nav-active' : '') Login
+=======
+      a(href="/order", class=activePage === 'order' ? 'nav-active' : '') Order Form
+      a(href="/stats", class=activePage === 'stats' ? 'nav-active' : '') Statistics
+      a(href="/services", class=activePage === 'admin' ? 'nav-active' : '') Admin
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7

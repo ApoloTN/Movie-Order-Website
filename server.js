@@ -1,19 +1,28 @@
 const express = require("express");
+<<<<<<< HEAD
 const path = require("path");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
 const { ObjectId } = require("mongodb");
 const { connectToDatabase, disconnectFromDatabase } = require("./mwpDB");
+=======
+const fs = require("fs");
+const path = require("path");
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
 
 const app = express();
 
 // --- Middleware ---
 app.use(express.json());
+<<<<<<< HEAD
 app.use(express.urlencoded({ extended: true })); // Parse HTML form submissions
+=======
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
 app.use(express.static(path.join(__dirname, "public")));
 app.set("view engine", "pug");
 app.set("views", path.join(__dirname, "views"));
 
+<<<<<<< HEAD
 // --- Session Setup ---
 // Sessions are stored in MongoDB via connect-mongo
 app.use(
@@ -93,15 +102,86 @@ async function buildStatsData() {
   }
 
   return Object.values(statMap).map((s) => {
+=======
+// --- In-memory data stores ---
+
+// All streaming service data loaded from .json files, keyed by service id
+const services = {};
+
+// Order stats per service id
+const stats = {};
+
+// Global counter for assigning unique movie IDs across all services
+let nextMovieId = 1;
+
+// --- Load all .json files from streamingServices/ on startup ---
+
+function loadServices(callback) {
+  const dirPath = path.join(__dirname, "streamingServices");
+  fs.readdir(dirPath, (err, files) => {
+    if (err) {
+      console.error("Could not read streamingServices directory:", err);
+      process.exit(1);
+    }
+
+    let pending = files.length;
+    if (pending === 0) return callback();
+
+    files.forEach((file) => {
+      const filePath = path.join(dirPath, file);
+      fs.readFile(filePath, "utf8", (err, data) => {
+        if (err) {
+          console.error("Error reading file:", filePath, err);
+          process.exit(1);
+        }
+        const service = JSON.parse(data);
+        services[service.id] = service;
+
+        // Track highest existing movie id so new ones are always unique
+        for (const movies of Object.values(service.genres || {})) {
+          for (const movie of movies) {
+            if (movie.id >= nextMovieId) nextMovieId = movie.id + 1;
+          }
+        }
+
+        stats[service.id] = {
+          serviceName: service.name,
+          totalMoviesOrdered: 0,
+          totalRevenue: 0,
+          totalOrders: 0,
+          movieOrderCounts: {},
+        };
+
+        pending--;
+        if (pending === 0) callback();
+      });
+    });
+  });
+}
+
+// --- Stats helper: build stats array for rendering ---
+
+function buildStatsData() {
+  return Object.values(stats).map((s) => {
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
     let topMovieTitle = "N/A";
     let topCount = 0;
 
     for (const [movieId, count] of Object.entries(s.movieOrderCounts)) {
       if (count > topCount) {
+<<<<<<< HEAD
         // Find movie across services
         for (const svc of services) {
           if (svc.name !== s.serviceName) continue;
           for (const genre of Object.values(svc.genres)) {
+=======
+        // Only use this movie if it still exists (handles deleted movies)
+        const service = Object.values(services).find(
+          (sv) => sv.name === s.serviceName,
+        );
+        if (service) {
+          for (const genre of Object.values(service.genres)) {
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
             const movie = genre.find((m) => m.id === parseInt(movieId));
             if (movie) {
               topCount = count;
@@ -126,6 +206,7 @@ async function buildStatsData() {
   });
 }
 
+<<<<<<< HEAD
 // ============================================================
 //  HELPER: get the next available numeric movie id
 // ============================================================
@@ -256,11 +337,24 @@ app.get("/logout", requireLogin, (req, res) => {
 app.get("/order", requireLogin, async (req, res) => {
   const services = await getAllServices();
   const serviceList = services.map((s) => ({
+=======
+// --- Routes ---
+
+// GET / — Home page
+app.get("/", (req, res) => {
+  res.render("home");
+});
+
+// GET /order — Order form, services injected at render time (no client fetch on load)
+app.get("/order", (req, res) => {
+  const serviceList = Object.values(services).map((s) => ({
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
     id: s.id,
     name: s.name,
     minOrder: s.minOrder,
     serviceFee: s.serviceFee,
   }));
+<<<<<<< HEAD
   res.render("orderForm", { services: serviceList, user: req.session.user });
 });
 
@@ -436,14 +530,82 @@ app.get("/services", requireAdmin, async (req, res) => {
 
 // POST /services — add a new service
 app.post("/services", requireAdmin, async (req, res) => {
+=======
+  res.render("orderForm", { services: serviceList });
+});
+
+// GET /stats — Stats page rendered server-side with current data
+app.get("/stats", (req, res) => {
+  res.render("stats", { statsData: buildStatsData() });
+});
+
+// POST /submit-order — Accept order, update stats, redirect to stats page
+app.post("/submit-order", (req, res) => {
+  const order = req.body;
+  if (!order || !order.movies) {
+    return res.status(400).send("Invalid order data");
+  }
+
+  for (const [serviceName, movies] of Object.entries(order.movies)) {
+    const stat = Object.values(stats).find(
+      (s) => s.serviceName === serviceName,
+    );
+    if (!stat) continue;
+
+    stat.totalOrders++;
+    stat.totalMoviesOrdered += movies.length;
+
+    const movieSubtotal = movies.reduce((sum, m) => sum + m.price, 0);
+    const serviceFee = order.fees[serviceName] || 0;
+    stat.totalRevenue += movieSubtotal + serviceFee;
+
+    for (const movie of movies) {
+      stat.movieOrderCounts[movie.id] =
+        (stat.movieOrderCounts[movie.id] || 0) + 1;
+    }
+  }
+
+  res.render("stats", { statsData: buildStatsData() });
+});
+
+// GET /services — Admin page (HTML) or service list (JSON)
+app.get("/services", (req, res) => {
+  const serviceList = Object.values(services).map((s) => ({
+    id: s.id,
+    name: s.name,
+  }));
+
+  if (req.accepts("html")) {
+    return res.render("services", {
+      services: Object.values(services).map((s) => ({
+        id: s.id,
+        name: s.name,
+      })),
+    });
+  }
+
+  res.json({ count: serviceList.length, services: serviceList });
+});
+
+// POST /services — Add a new streaming service
+app.post("/services", (req, res) => {
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
   const { name } = req.body;
   if (!name || !name.trim()) {
     return res.status(400).json({ message: "Service name must not be blank." });
   }
 
+<<<<<<< HEAD
   const services = await getAllServices();
   const newId =
     services.length > 0 ? Math.max(...services.map((s) => s.id)) + 1 : 1;
+=======
+  // Assign next available id
+  const newId =
+    Object.keys(services).length > 0
+      ? Math.max(...Object.keys(services).map(Number)) + 1
+      : 1;
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
 
   const newService = {
     id: newId,
@@ -453,6 +615,7 @@ app.post("/services", requireAdmin, async (req, res) => {
     genres: {},
   };
 
+<<<<<<< HEAD
   await db.collection("services").insertOne(newService);
   res.json({ message: `Service "${newService.name}" added successfully.` });
 });
@@ -472,6 +635,53 @@ app.delete("/services/:sID", requireAdmin, async (req, res) => {
 app.put("/services/:sID", requireAdmin, async (req, res) => {
   const id = parseInt(req.params.sID);
   const service = await getServiceById(id);
+=======
+  services[newId] = newService;
+  stats[newId] = {
+    serviceName: newService.name,
+    totalMoviesOrdered: 0,
+    totalRevenue: 0,
+    totalOrders: 0,
+    movieOrderCounts: {},
+  };
+
+  res.json({ message: `Service "${newService.name}" added successfully.` });
+});
+
+// DELETE /services/:sID — Remove a streaming service
+app.delete("/services/:sID", (req, res) => {
+  const id = parseInt(req.params.sID);
+  if (!services[id]) {
+    return res.status(404).json({ message: "Service not found." });
+  }
+
+  delete services[id];
+  delete stats[id];
+
+  res.json({ message: "Service deleted successfully." });
+});
+
+// GET /services/:sID — Service info page (HTML) or full service data (JSON)
+app.get("/services/:sID", (req, res) => {
+  const id = parseInt(req.params.sID);
+  const service = services[id];
+
+  if (!service) {
+    return res.status(404).send("Service not found");
+  }
+
+  if (req.accepts("html")) {
+    return res.render("serviceInfo", { service });
+  }
+
+  res.json(service);
+});
+
+// PUT /services/:sID — Update service name, fee, and minimum order
+app.put("/services/:sID", (req, res) => {
+  const id = parseInt(req.params.sID);
+  const service = services[id];
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
   if (!service) return res.status(404).json({ message: "Service not found." });
 
   const { name, serviceFee, minOrder } = req.body;
@@ -479,10 +689,17 @@ app.put("/services/:sID", requireAdmin, async (req, res) => {
     return res.status(400).json({ message: "Name cannot be blank." });
   }
 
+<<<<<<< HEAD
+=======
+  // Update stats service name to stay in sync
+  if (stats[id]) stats[id].serviceName = name.trim();
+
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
   service.name = name.trim();
   service.serviceFee = parseFloat(serviceFee) || 0;
   service.minOrder = parseFloat(minOrder) || 0;
 
+<<<<<<< HEAD
   await saveService(service);
   res.json({ message: "Service updated successfully." });
 });
@@ -491,6 +708,15 @@ app.put("/services/:sID", requireAdmin, async (req, res) => {
 app.post("/services/:sID/genres", requireAdmin, async (req, res) => {
   const id = parseInt(req.params.sID);
   const service = await getServiceById(id);
+=======
+  res.json({ message: "Service updated successfully." });
+});
+
+// POST /services/:sID/genres — Add a genre to a service
+app.post("/services/:sID/genres", (req, res) => {
+  const id = parseInt(req.params.sID);
+  const service = services[id];
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
   if (!service) return res.status(404).json({ message: "Service not found." });
 
   const { genre } = req.body;
@@ -502,6 +728,7 @@ app.post("/services/:sID/genres", requireAdmin, async (req, res) => {
   }
 
   service.genres[genre.trim()] = [];
+<<<<<<< HEAD
   await saveService(service);
   res.json({ message: `Genre "${genre.trim()}" added.` });
 });
@@ -521,6 +748,27 @@ app.post("/services/:sID/movies", requireAdmin, async (req, res) => {
   const nextId = await getNextMovieId();
   const newMovie = {
     id: nextId,
+=======
+  res.json({ message: `Genre "${genre.trim()}" added.` });
+});
+
+// POST /services/:sID/movies — Add a movie to a service genre
+app.post("/services/:sID/movies", (req, res) => {
+  const id = parseInt(req.params.sID);
+  const service = services[id];
+  if (!service) return res.status(404).json({ message: "Service not found." });
+
+  const { genre, movie } = req.body;
+  if (!genre || !movie) {
+    return res.status(400).send("Missing genre or movie data.");
+  }
+  if (!service.genres[genre]) {
+    return res.status(400).send("Genre does not exist in this service.");
+  }
+
+  const newMovie = {
+    id: nextMovieId++,
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
     title: movie.title,
     description: movie.description,
     year: movie.year,
@@ -528,6 +776,7 @@ app.post("/services/:sID/movies", requireAdmin, async (req, res) => {
   };
 
   service.genres[genre].push(newMovie);
+<<<<<<< HEAD
   await saveService(service);
   res.json({ message: `Movie "${newMovie.title}" added.` });
 });
@@ -537,6 +786,17 @@ app.delete("/services/:sID/movies/:mID", requireAdmin, async (req, res) => {
   const sID = parseInt(req.params.sID);
   const mID = parseInt(req.params.mID);
   const service = await getServiceById(sID);
+=======
+  res.json({ message: `Movie "${newMovie.title}" added.` });
+});
+
+// DELETE /services/:sID/movies/:mID — Remove a movie from a service
+app.delete("/services/:sID/movies/:mID", (req, res) => {
+  const sID = parseInt(req.params.sID);
+  const mID = parseInt(req.params.mID);
+  const service = services[sID];
+
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
   if (!service) return res.status(404).json({ message: "Service not found." });
 
   let removed = false;
@@ -550,6 +810,7 @@ app.delete("/services/:sID/movies/:mID", requireAdmin, async (req, res) => {
   }
 
   if (!removed) return res.status(404).json({ message: "Movie not found." });
+<<<<<<< HEAD
   await saveService(service);
   res.json({ message: "Movie deleted successfully." });
 });
@@ -578,4 +839,18 @@ async function startServer() {
 startServer().catch((err) => {
   console.error("Failed to start server:", err);
   process.exit(1);
+=======
+
+  res.json({ message: "Movie deleted successfully." });
+});
+
+// --- Start server ---
+
+loadServices(() => {
+  app.listen(3000);
+  console.log(
+    '"Weekend Movie" Planner Server running on http://localhost:3000',
+  );
+  console.log(`Loaded ${Object.keys(services).length} streaming services.`);
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
 });

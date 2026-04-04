@@ -636,6 +636,7 @@ nav a.nav-active {
   text-align: right;
   max-width: 180px;
 }
+<<<<<<< HEAD
 
 /* ===== AUTH PAGES (Login / Register) ===== */
 .auth-container {
@@ -761,3 +762,5 @@ nav a.nav-active {
   color: #666;
   font-size: 0.9em;
 }
+=======
+>>>>>>> c9a767a4f06cb5a26d536e78bd6d610f3740a3c7
